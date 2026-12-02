@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `invalid-input-response` error, without asking Cap.
 - A token of another site key is refused the same way, logged as `info`: Cap answered it "Invalid site key or secret",
   as to a wrong secret, which the verifier logged as a configuration `error`.
+- Symfony 8.2: AssetMapper serves the Stimulus controller again. The bundle looked for AssetMapper in FrameworkBundle,
+  which moved it to `AssetMapperBundle`.
 
 ## [0.6.1] - 2026-11-27
 

@@ -273,6 +273,11 @@ final class SilarhiCapBundle extends AbstractBundle
             return false;
         }
 
+        // Symfony 8.2 moved the AssetMapper configuration from FrameworkBundle to its own bundle
+        if (isset($bundlesMetadata['AssetMapperBundle'])) {
+            return true;
+        }
+
         $path = $bundlesMetadata['FrameworkBundle']['path'] ?? null;
 
         return is_string($path) && is_file($path . '/Resources/config/asset_mapper.php');
