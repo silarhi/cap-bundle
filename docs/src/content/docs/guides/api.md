@@ -76,6 +76,7 @@ Unlike the constraint, it ignores `enabled: false`. The verifier of another site
 | `Token expired`              | Solved too long ago (Cap's message)               |
 | `Invalid site key or secret` | Check `secret_key` and the site key of `endpoint` |
 | `missing-input-response`     | Empty token: no request sent                      |
+| `invalid-input-response`     | Not UTF-8, or another site key's: no request sent |
 | `connection-failed`          | DNS, connection or timeout error                  |
 | `bad-response`               | Cap answered a 5xx                                |
 | `invalid-json`               | Cap answered something else than JSON             |

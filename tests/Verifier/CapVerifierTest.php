@@ -67,6 +67,58 @@ final class CapVerifierTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideForgedTokens(): iterable
+    {
+        yield 'not UTF-8' => ["key:\xc3\x28:def"];
+        yield 'another site key' => ['other:abc:def'];
+    }
+
+    /**
+     * Bots post tokens of their own: refused without asking Cap, and logged as the visitor's doing.
+     */
+    #[DataProvider('provideForgedTokens')]
+    public function testAForgedTokenIsNotSent(string $token): void
+    {
+        $logger = new BufferingLogger();
+
+        $result = $this->verifier(static fn (): never => self::fail('No request expected'), $logger)->verify($token);
+
+        self::assertFalse($result->isSuccess());
+        self::assertSame(VerificationResult::ERROR_INVALID_TOKEN, $result->error);
+        $levels = [];
+        foreach ($logger->cleanLogs() as $log) {
+            self::assertIsArray($log);
+            $levels[] = $log[0] ?? null;
+        }
+        self::assertSame(['info'], $levels);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideTokensCapJudges(): iterable
+    {
+        // The site key is unknown without one in the verify URL, and Cap's former tokens have two parts
+        yield 'no site key in the URL' => ['https://cap.example.com/siteverify', 'other:abc:def'];
+        yield 'token of two parts' => ['https://cap.example.com/key/siteverify', 'abc:def'];
+    }
+
+    #[DataProvider('provideTokensCapJudges')]
+    public function testATokenOfUnknownSiteKeyIsSent(string $verifyUrl, string $token): void
+    {
+        $factory = new Psr17Factory();
+        $response = new JsonMockResponse(['success' => true]);
+        $client = new Psr18Client(new MockHttpClient($response), $factory, $factory);
+
+        $result = (new CapVerifier($verifyUrl, 'secret', $client, $factory, $factory))->verify($token);
+
+        self::assertTrue($result->isSuccess());
+        self::assertSame($verifyUrl, $response->getRequestUrl());
+    }
+
+    /**
      * @return iterable<string, array{MockResponse, string}>
      */
     public static function provideFailures(): iterable
