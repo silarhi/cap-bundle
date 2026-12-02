@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Silarhi\CapBundle\Verifier;
 
+use function count;
 use function in_array;
 use function is_array;
 use function is_string;
@@ -21,6 +22,10 @@ use function json_encode;
 
 use JsonException;
 use Override;
+
+use function parse_url;
+use function preg_match;
+
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestFactoryInterface;
@@ -79,6 +84,14 @@ final readonly class CapVerifier implements CapVerifierInterface
     {
         if ('' === $token) {
             return VerificationResult::failure(VerificationResult::ERROR_MISSING_RESPONSE);
+        }
+
+        // Forged tokens (bots): Cap would answer "Invalid site key or secret" to another site key's, as to a wrong
+        // secret, and JSON cannot carry what is not UTF-8
+        if (!$this->isUtf8($token) || $this->isAnotherSiteKeys($token)) {
+            $this->logger?->info('Cap token rejected: {error}.', ['error' => VerificationResult::ERROR_INVALID_TOKEN]);
+
+            return VerificationResult::failure(VerificationResult::ERROR_INVALID_TOKEN);
         }
 
         $request = $this->requestFactory->createRequest('POST', $this->verifyUrl)
@@ -140,6 +153,26 @@ final readonly class CapVerifier implements CapVerifierInterface
         }
 
         return $result;
+    }
+
+    private function isUtf8(string $token): bool
+    {
+        return 1 === preg_match('//u', $token);
+    }
+
+    /**
+     * Cap issues "<site key>:<id>:<hash>" tokens; a verify URL "…/<site key>/siteverify" names the site key it redeems.
+     */
+    private function isAnotherSiteKeys(string $token): bool
+    {
+        $path = parse_url($this->verifyUrl, \PHP_URL_PATH);
+        if (!is_string($path) || 1 !== preg_match('#/([^/]+)/siteverify/?$#', $path, $matches)) {
+            return false;
+        }
+
+        $parts = explode(':', $token);
+
+        return 3 === count($parts) && $parts[0] !== $matches[1];
     }
 
     private function invalidJson(int $status, ?JsonException $exception = null): VerificationResult

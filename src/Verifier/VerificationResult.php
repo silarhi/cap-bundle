@@ -24,6 +24,9 @@ final readonly class VerificationResult
     /** The token is empty: nothing was sent to the Cap server. */
     public const ERROR_MISSING_RESPONSE = 'missing-input-response';
 
+    /** The token is not one the site key could have issued (not UTF-8, another site key's): nothing was sent. */
+    public const ERROR_INVALID_TOKEN = 'invalid-input-response';
+
     /** The Cap server could not be reached (DNS, connection, timeout). */
     public const ERROR_CONNECTION_FAILED = 'connection-failed';
 

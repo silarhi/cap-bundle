@@ -131,7 +131,7 @@ Errors stay on the field (`error_bubbling` is `false`): `form_row(form.captcha)`
 | `Cap::INVALID_ERROR` | `cap.validation.invalid` | The human verification failed, please try again. | Cap rejected the token, or could not be reached |
 
 `{{ error }}` in a custom message is Cap's reason (`"Token expired"`, `"Token not found"`…) or the bundle's
-(`connection-failed`, `bad-response`, `invalid-json`).
+(`invalid-input-response`, `connection-failed`, `bad-response`, `invalid-json`).
 
 A token is single-use. When the form comes back with an error (any field), the widget renders again and the visitor
 solves a new challenge.

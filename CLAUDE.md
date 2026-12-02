@@ -122,7 +122,9 @@ inline-block }`, which beats the `hidden` attribute, and inline styles break str
   locator of `CapValidator`; `CapType` gets their endpoints. `test_tokens` replaces every verifier with
   `TestCapVerifier` (refused in `prod`), `profiler` decorates each with `TraceableCapVerifier`.
 - **Log levels**: `CapVerifier` logs the token errors a visitor causes (`TOKEN_ERRORS`) as `info`, any other rejection
-  of the Cap server (wrong secret, rate limit...) as `error`.
+  of the Cap server (wrong secret, rate limit...) as `error`. Forged tokens never reach Cap (`invalid-input-response`,
+  `info`): one that is not UTF-8 (JSON cannot carry it) or that names another site key than the verify URL's (Cap
+  would answer "Invalid site key or secret", as to a wrong secret).
 - **Events**: `cap:solving` / `cap:solved` / `cap:failed` on the form with `{ fields }` (and `error`, from the
   widget's `error` events), `cap:progress` forwarded from the widget's `progress` (a capture listener on the document
   for widgets, the `Cap` instance for invisible inputs, whose widget lives on `<html>`).

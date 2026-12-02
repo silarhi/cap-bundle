@@ -31,6 +31,7 @@ use Silarhi\CapBundle\Verifier\CapVerifierInterface;
 use Silarhi\CapBundle\Verifier\TestCapVerifier;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\TwigBundle\DependencyInjection\TwigExtension;
+use Symfony\Component\AssetMapper\AssetMapperBundle;
 use Symfony\Component\AssetMapper\AssetMapperInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -55,7 +56,12 @@ final class SilarhiCapBundleTest extends TestCase
 {
     public function testPrependsTheFormThemeAndTheAssetMapperPath(): void
     {
-        $builder = $this->builder(['FrameworkBundle' => ['path' => (new FrameworkBundle())->getPath()]]);
+        $bundles = ['FrameworkBundle' => ['path' => (new FrameworkBundle())->getPath()]];
+        // Symfony 8.2+: FrameworkBundle requires it, so a kernel always registers it
+        if (class_exists(AssetMapperBundle::class)) {
+            $bundles['AssetMapperBundle'] = ['path' => (new AssetMapperBundle())->getPath()];
+        }
+        $builder = $this->builder($bundles);
         $builder->registerExtension(new TwigExtension());
 
         $this->prepend($builder);
