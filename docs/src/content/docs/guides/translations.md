@@ -25,9 +25,10 @@ $builder->add('captcha', CapType::class, [
 ]);
 ```
 
-The keys are `initial-state`, `verifying-label`, `solved-label`, `error-label`, `troubleshooting-label`,
-`wasm-disabled`, `verify-aria-label`, `verifying-aria-label`, `verified-aria-label`, `error-aria-label` and
-`required-label` (the browser message of an unticked required widget).
+The keys are `initial-state`, `verifying-label`, `solved-label`, `error-label`, `csp-error-label` (the error when the
+Content Security Policy of the page blocks the challenge), `troubleshooting-label`, `wasm-disabled`, `verify-aria-label`,
+`verifying-aria-label`, `verified-aria-label`, `error-aria-label`, `group-aria-label` and `required-label` (the browser
+message of an unticked required widget).
 
 ## Validation messages
 
