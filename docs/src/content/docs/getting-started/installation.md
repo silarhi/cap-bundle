@@ -24,7 +24,15 @@ composer require silarhi/cap-bundle
 The bundle requires `php-http/discovery`: its Composer plugin, allowed in the `composer.json` of Symfony
 applications, installs `symfony/http-client` and `nyholm/psr7` when the application has no PSR-18 client or PSR-17
 implementation. If your `composer.json` does not allow it (`config.allow-plugins`), require them yourself:
-`composer require symfony/http-client nyholm/psr7`.
+
+```bash
+composer require symfony/http-client nyholm/psr7
+```
+
+:::note[Changed in 0.4]
+Before 0.4, `composer require` installed no PSR-17 implementation, and Symfony's `psr18.http_client` failed on the first
+submitted form without one: require `nyholm/psr7` yourself on these releases.
+:::
 
 With Symfony Flex, the bundle's recipe registers it, adds `CAP_ENDPOINT` and `CAP_SECRET_KEY` to `.env` and creates
 `config/packages/cap.yaml`. Otherwise, register the bundle:
@@ -67,11 +75,14 @@ when@test:
         enabled: false
 ```
 
-Every option, other env var names included, is in the [configuration reference](/getting-started/configuration/).
+Every option is in the [configuration reference](/reference/configuration/).
 
 ## Your first protected form
 
 ```php
+// src/Form/ContactType.php
+namespace App\Form;
+
 use Silarhi\CapBundle\Form\CapType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
@@ -101,11 +112,17 @@ The field is not mapped: it never touches your entity or DTO.
 
 ## Without the bundle
 
+:::note[Changed in 0.6]
+Since 0.6, the bundle no longer requires `symfony/config`, `symfony/dependency-injection` and `symfony/http-kernel`:
+only its bundle class and its profiler panel use them.
+:::
+
 The bundle class is optional. An application without a kernel (a PHP-DI container, Symfony components and plain Twig)
 needs neither the framework nor `symfony/dependency-injection` or `symfony/http-kernel`: it builds the services the
 bundle would register.
 
 ```php
+// config/forms.php
 use Silarhi\CapBundle\Form\CapType;
 use Silarhi\CapBundle\Validator\CapValidator;
 use Silarhi\CapBundle\Verifier\CapVerifier;
@@ -117,7 +134,9 @@ use Symfony\Component\Translation\Translator;
 use Symfony\Component\Validator\ConstraintValidatorFactory;
 use Symfony\Component\Validator\Validation;
 
-$capDir = __DIR__ . '/vendor/silarhi/cap-bundle';
+$capDir = __DIR__ . '/../vendor/silarhi/cap-bundle';
+$endpoint = $_ENV['CAP_ENDPOINT'];
+$secretKey = $_ENV['CAP_SECRET_KEY'];
 
 // The validation messages are translation keys: cap.validation.missing, cap.validation.invalid
 $translator = new Translator('fr');
@@ -126,7 +145,7 @@ $translator->addResource('xlf', $capDir . '/translations/validators.fr.xlf', 'fr
 
 // Any PSR-18 client with PSR-17 request and stream factories: Psr18Client is all three
 $httpClient = new Psr18Client();
-$verifier = CapVerifier::fromEndpoint($endpoint, $secretKey, null, $httpClient, $httpClient, $httpClient, $logger);
+$verifier = CapVerifier::fromEndpoint($endpoint, $secretKey, null, $httpClient, $httpClient, $httpClient);
 
 $validator = Validation::createValidatorBuilder()
     ->setConstraintValidatorFactory(new ConstraintValidatorFactory([CapValidator::class => new CapValidator($verifier)]))
@@ -146,15 +165,16 @@ $formFactory = Forms::createFormFactoryBuilder()
     ->getFormFactory();
 ```
 
-The third argument of `CapVerifier::fromEndpoint()` is `verify_url`, the logger is optional. `CapValidator` takes
-`enabled` second (`false` accepts every submission, as `cap.enabled`), and `CapType` takes the other options of the
-bundle as named arguments: `enabled`, `renderScripts`, `adapters`, and `packages` (the `Packages` of `symfony/asset`)
-to version the script URLs.
+The third argument of `CapVerifier::fromEndpoint()` is `verify_url`, and a PSR-3 logger can follow the factories.
+`CapValidator` takes `enabled` second (`false` accepts every submission, as `cap.enabled`), and `CapType` takes the
+other options of the bundle as named arguments: `enabled`, `renderScripts`, `adapters`, and `packages` (the `Packages`
+of `symfony/asset`) to version the script URLs. The [reference](/reference/form-type/#constructor) lists them.
 
 The form theme renders the widget: add the bundle's templates to the Twig loader, under the `SilarhiCap` namespace,
 and its theme after `form_div_layout.html.twig` (`symfony/twig-bridge`):
 
 ```php
+// config/forms.php
 use Symfony\Bridge\Twig\Extension\FormExtension;
 use Symfony\Bridge\Twig\Extension\TranslationExtension;
 use Symfony\Bridge\Twig\Form\TwigRendererEngine;
@@ -163,7 +183,11 @@ use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 use Twig\RuntimeLoader\FactoryRuntimeLoader;
 
-$loader = new FilesystemLoader([__DIR__ . '/templates', __DIR__ . '/vendor/symfony/twig-bridge/Resources/views/Form']);
+// ...
+$loader = new FilesystemLoader([
+    __DIR__ . '/../templates',
+    __DIR__ . '/../vendor/symfony/twig-bridge/Resources/views/Form',
+]);
 $loader->addPath($capDir . '/templates', 'SilarhiCap');
 $twig = new Environment($loader);
 
@@ -176,15 +200,35 @@ $twig->addExtension(new TranslationExtension($translator));
 Copy `vendor/silarhi/cap-bundle/public/` to `public/bundles/silarhicap/`, what `assets:install` does: the form renders
 `/bundles/silarhicap/cap.js`, which loads the widget and its solvers from there.
 
-[Other site keys](/getting-started/configuration/) are a PSR-11 container of their verifiers, by name, for
-`CapValidator`, and their endpoints for `CapType`:
+[Other site keys](/getting-started/configuration/#several-site-keys) are a PSR-11 container of their verifiers, by
+name, for `CapValidator`, and their endpoints for `CapType`. The `ServiceLocatorTrait` of `symfony/service-contracts`,
+which the bundle requires, makes one out of factories:
 
 ```php
-// Any PSR-11 container whose has() and get() take the site key names
-$verifiers = new MyContainer(['signup' => CapVerifier::fromEndpoint($signupEndpoint, $signupSecretKey, null, $httpClient, $httpClient, $httpClient)]);
+// config/forms.php
+use Psr\Container\ContainerInterface;
+use Silarhi\CapBundle\Form\CapType;
+use Silarhi\CapBundle\Validator\CapValidator;
+use Silarhi\CapBundle\Verifier\CapVerifier;
+use Symfony\Contracts\Service\ServiceLocatorTrait;
 
-new CapValidator($verifier, true, $verifiers);
-new CapType($endpoint, widgetScript: CapType::WIDGET_SCRIPT_PATH, wasmUrl: CapType::WASM_PATH, hashwxUrl: CapType::HASHWX_PATH, endpoints: ['signup' => $signupEndpoint]);
+// ...
+$signupEndpoint = $_ENV['CAP_SIGNUP_ENDPOINT'];
+$signupVerifier = CapVerifier::fromEndpoint($signupEndpoint, $_ENV['CAP_SIGNUP_SECRET_KEY'], null, $httpClient, $httpClient, $httpClient);
+
+$verifiers = new class(['signup' => static fn (): CapVerifier => $signupVerifier]) implements ContainerInterface {
+    use ServiceLocatorTrait;
+};
+
+$capValidator = new CapValidator($verifier, true, $verifiers);
+$capType = new CapType(
+    $endpoint,
+    widgetScript: CapType::WIDGET_SCRIPT_PATH,
+    wasmUrl: CapType::WASM_PATH,
+    hashwxUrl: CapType::HASHWX_PATH,
+    endpoints: ['signup' => $signupEndpoint],
+);
 ```
 
-Then `CapType::class, ['site_key' => 'signup']` and `#[Cap(siteKey: 'signup')]` pick it, as with the bundle.
+Register `$capValidator` and `$capType` as in the first example. Then `CapType::class, ['site_key' => 'signup']` and
+`#[Cap(siteKey: 'signup')]` pick the site key, as with the bundle.

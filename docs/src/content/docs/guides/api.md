@@ -10,6 +10,9 @@ sidebar:
 `#[Cap]` validates any property holding a token:
 
 ```php
+// src/Dto/ContactRequest.php
+namespace App\Dto;
+
 use Silarhi\CapBundle\Validator\Cap;
 
 final class ContactRequest
@@ -22,19 +25,39 @@ final class ContactRequest
 ```
 
 ```php
-#[Route('/api/contact', methods: ['POST'])]
-public function contact(#[MapRequestPayload] ContactRequest $request): JsonResponse
+// src/Controller/ContactController.php
+namespace App\Controller;
+
+use App\Dto\ContactRequest;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\Routing\Attribute\Route;
+
+final class ContactController extends AbstractController
+{
+    #[Route('/api/contact', methods: ['POST'])]
+    public function contact(#[MapRequestPayload] ContactRequest $contactRequest): JsonResponse
+    {
+        // ... the token was redeemed: a refused one answers 422 before reaching this line
+
+        return $this->json(['sent' => true]);
+    }
+}
 ```
 
 `#[Cap(siteKey: 'signup')]` verifies the token with one of the
-[other site keys](/getting-started/configuration/#several-site-keys).
+[other site keys](/getting-started/configuration/#several-site-keys). The
+[constraint reference](/reference/constraint/) lists its options.
 
 On the client, solve the challenge with Cap's [programmatic mode](https://trycap.dev/guide/programmatic) and send the
 token with the payload:
 
 ```js
+// assets/contact.js
 const cap = new Cap({ apiEndpoint: 'https://cap.example.com/<site-key>/' })
 const { token } = await cap.solve()
+const email = document.querySelector('#contact-email').value
 
 await fetch('/api/contact', {
     method: 'POST',
@@ -48,36 +71,40 @@ await fetch('/api/contact', {
 `CapVerifierInterface` redeems a token directly:
 
 ```php
+// src/Controller/NewsletterController.php
+namespace App\Controller;
+
 use Silarhi\CapBundle\Verifier\CapVerifierInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\Routing\Attribute\Route;
 
-public function __construct(private readonly CapVerifierInterface $capVerifier) {}
-
-public function __invoke(Request $request): Response
+#[Route('/newsletter', methods: ['POST'])]
+final readonly class NewsletterController
 {
-    $result = $this->capVerifier->verify($request->getPayload()->getString('cap-token'));
-
-    if (!$result->isSuccess()) {
-        throw new AccessDeniedHttpException(sprintf('Cap: %s', $result->error));
+    public function __construct(
+        private CapVerifierInterface $capVerifier,
+    ) {
     }
-    // ...
+
+    public function __invoke(Request $request): Response
+    {
+        $result = $this->capVerifier->verify($request->getPayload()->getString('cap-token'));
+
+        if (!$result->isSuccess()) {
+            throw new AccessDeniedHttpException(sprintf('Cap: %s', $result->error));
+        }
+
+        // ...
+    }
 }
 ```
 
 `verify()` never throws: a Cap server out of reach is a failed verification with the `connection-failed` error.
 It sends the request with the [PSR-18 client](/getting-started/configuration/#the-http-client) of the
-configuration.
-Unlike the constraint, it ignores `enabled: false`. The verifier of another site key is autowired by its name:
-`CapVerifierInterface $signupCapVerifier`.
+configuration. Unlike the constraint, it ignores `enabled: false`. The verifier of another site key is autowired by
+its name: `CapVerifierInterface $signupCapVerifier`.
 
-| `VerificationResult::$error` | Meaning                                           |
-| ---------------------------- | ------------------------------------------------- |
-| `null`                       | Success                                           |
-| `Token not found`            | Unknown or already redeemed token (Cap's message) |
-| `Token expired`              | Solved too long ago (Cap's message)               |
-| `Invalid site key or secret` | Check `secret_key` and the site key of `endpoint` |
-| `missing-input-response`     | Empty token: no request sent                      |
-| `invalid-input-response`     | Not UTF-8, or another site key's: no request sent |
-| `connection-failed`          | DNS, connection or timeout error                  |
-| `bad-response`               | Cap answered a 5xx                                |
-| `invalid-json`               | Cap answered something else than JSON             |
-| `unknown-error`              | Cap said no without a reason                      |
+`$result->error` is Cap's reason (`Token expired`, `Token not found`…) or the bundle's (`connection-failed`…): the
+[services reference](/reference/services/#verification-errors) lists them.

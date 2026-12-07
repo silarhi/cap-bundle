@@ -21,6 +21,10 @@ token, and no request reaches a Cap server.
 
 ## Test tokens
 
+:::note[Added in 0.5]
+`test_tokens` and `TestCapVerifier`.
+:::
+
 To test the protection itself, give the test environment the tokens it accepts:
 
 ```yaml
@@ -34,13 +38,38 @@ Every site key accepts them, as often as they are sent, and rejects any other to
 (`Token not found`), without calling the Cap server. The form still renders the widget.
 
 ```php
-$form = static::getContainer()->get('form.factory')->create(ContactType::class, null, ['csrf_protection' => false]);
-$form->submit(['email' => 'jane@example.com', 'captcha' => 'valid-cap-token']);
-self::assertTrue($form->isValid());
+// tests/Form/ContactTypeTest.php
+namespace App\Tests\Form;
 
-$form = static::getContainer()->get('form.factory')->create(ContactType::class, null, ['csrf_protection' => false]);
-$form->submit(['email' => 'jane@example.com', 'captcha' => 'forged']);
-self::assertFalse($form->isValid());
+use App\Form\ContactType;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Form\FormFactoryInterface;
+use Symfony\Component\Form\FormInterface;
+
+final class ContactTypeTest extends KernelTestCase
+{
+    public function testItAcceptsATestToken(): void
+    {
+        $form = $this->createContactForm();
+        $form->submit(['email' => 'jane@example.com', 'message' => 'Hello', 'captcha' => 'valid-cap-token']);
+
+        self::assertTrue($form->isValid());
+    }
+
+    public function testItRejectsAnyOtherToken(): void
+    {
+        $form = $this->createContactForm();
+        $form->submit(['email' => 'jane@example.com', 'message' => 'Hello', 'captcha' => 'forged-token']);
+
+        self::assertFalse($form->isValid());
+    }
+
+    private function createContactForm(): FormInterface
+    {
+        return static::getContainer()->get(FormFactoryInterface::class)
+            ->create(ContactType::class, null, ['csrf_protection' => false]);
+    }
+}
 ```
 
 In a `WebTestCase`, `$client->submitForm()` fills the hidden input of an invisible challenge. A checkbox or floating
@@ -48,7 +77,27 @@ widget creates its input in the browser only: the page has none for `submitForm(
 `test_tokens` in the `prod` environment.
 
 `TestCapVerifier` is the verifier behind them: use it in a unit test of a service that takes a
-`CapVerifierInterface`, `new TestCapVerifier(['valid-cap-token'])`.
+`CapVerifierInterface`, such as the `SignupGuard` of [several site keys](/getting-started/configuration/#several-site-keys):
+
+```php
+// tests/Security/SignupGuardTest.php
+namespace App\Tests\Security;
+
+use App\Security\SignupGuard;
+use PHPUnit\Framework\TestCase;
+use Silarhi\CapBundle\Verifier\TestCapVerifier;
+
+final class SignupGuardTest extends TestCase
+{
+    public function testItAcceptsASolvedChallenge(): void
+    {
+        $guard = new SignupGuard(new TestCapVerifier(['valid-cap-token']));
+
+        self::assertTrue($guard->isHuman('valid-cap-token'));
+        self::assertFalse($guard->isHuman('forged-token'));
+    }
+}
+```
 
 ## Mocking the Cap server
 
@@ -68,6 +117,7 @@ when@test_cap:
 ```
 
 ```php
+// tests/CapServerMock.php
 namespace App\Tests;
 
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -82,6 +132,8 @@ final class CapServerMock
     }
 }
 ```
+
+Set the answer in a test, before submitting the form:
 
 ```php
 static::getContainer()->get(CapServerMock::class)->answer = ['success' => false, 'error' => 'Token expired'];
