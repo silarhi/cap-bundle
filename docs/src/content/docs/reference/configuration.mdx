@@ -1,0 +1,101 @@
+---
+title: Configuration
+description: Every option of the cap configuration, with its type and default value.
+sidebar:
+    order: 1
+---
+
+import Since from '@silarhi/docs-kit/components/Since.astro'
+
+The bundle reads its configuration under the `cap` key. Every option has a default: with the `CAP_ENDPOINT` and
+`CAP_SECRET_KEY` env vars set, the bundle works without a configuration file. The
+[configuration guide](/getting-started/configuration/) shows the common settings in context.
+
+## Default configuration
+
+```yaml
+# config/packages/cap.yaml
+cap:
+    endpoint: '%env(CAP_ENDPOINT)%'
+    secret_key: '%env(CAP_SECRET_KEY)%'
+    verify_url: null
+    site_keys: {}
+    enabled: true
+    test_tokens: []
+    profiler: false
+    http_client: null
+    request_factory: null
+    stream_factory: null
+    adapters: []
+    render_scripts: true
+    widget:
+        script: 'bundles/silarhicap/widget/cap.min.js'
+        wasm_url: 'bundles/silarhicap/widget/cap_wasm_bg.wasm'
+        hashwx_url: 'bundles/silarhicap/widget/hashwx.wasm'
+```
+
+Run `php bin/console config:dump-reference cap` to print it from your installed version.
+
+## `cap`
+
+| Option            | Type       | Default                   | Description                                                                                                                                                                |
+| ----------------- | ---------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `endpoint`        | `string`   | `'%env(CAP_ENDPOINT)%'`   | API endpoint of the default site key, as the browser reaches it: `https://<your-instance>/<site-key>/`. The trailing slash is optional. Cannot be empty                    |
+| `secret_key`      | `string`   | `'%env(CAP_SECRET_KEY)%'` | Secret key of the default site key, not the `ADMIN_KEY` of the dashboard. Cannot be empty                                                                                  |
+| `verify_url`      | `?string`  | `null`                    | The `/siteverify` URL, as the server reaches it (`http://cap:3000/<site-key>/siteverify` in Docker). `null`: `<endpoint>siteverify`                                        |
+| `site_keys`       | `array`    | `{}`                      | <Since version="0.5" /> Other site keys, by name: see [`site_keys`](#capsite_keys). `default` is reserved for the site key of `endpoint` and `secret_key`                  |
+| `enabled`         | `bool`     | `true`                    | `false` renders no widget and makes the [`Cap` constraint](/reference/constraint/) accept every value, for the test environment                                            |
+| `test_tokens`     | `string[]` | `[]`                      | <Since version="0.5" /> The tokens every site key accepts, without calling the Cap server; any other token fails with `Token not found`. Refused in the `prod` environment |
+| `profiler`        | `bool`     | `false`                   | <Since version="0.5" /> Adds a Cap panel to the Symfony profiler (needs `symfony/web-profiler-bundle`)                                                                     |
+| `http_client`     | `?string`  | `null`                    | Service ID of the PSR-18 client calling `/siteverify`. `null`: `psr18.http_client`, which needs `symfony/http-client`                                                      |
+| `request_factory` | `?string`  | `null`                    | Service ID of the PSR-17 request factory. `null`: the HTTP client (`psr18.http_client` is one)                                                                             |
+| `stream_factory`  | `?string`  | `null`                    | Service ID of the PSR-17 stream factory. `null`: the HTTP client                                                                                                           |
+| `adapters`        | `string[]` | `[]`                      | JavaScript adapters to install, among `live` and `turbo`: see [Turbo, Live Components and SPAs](/guides/turbo/)                                                            |
+| `render_scripts`  | `bool`     | `true`                    | Renders the `<script>` of the bundle with each widget. `false` when the [Stimulus controller](/guides/javascript/#with-stimulus) or your own `install()` call loads it     |
+| `widget`          | `array`    |                           | Where the browser loads the widget from: see [`widget`](#capwidget)                                                                                                        |
+
+`endpoint` and `secret_key` default to env vars rather than being required, so that installing the bundle without its
+Flex recipe does not break `cache:clear`.
+
+## `cap.site_keys`
+
+<Since version="0.5" />
+
+One entry per site key, keyed by a name of your choice, which the [`site_key` option](/reference/form-type/#options)
+of `CapType` and [`Cap::$siteKey`](/reference/constraint/#options) refer to.
+
+| Option       | Type      | Default | Description                                                       |
+| ------------ | --------- | ------- | ----------------------------------------------------------------- |
+| `endpoint`   | `string`  |         | API endpoint of the site key, as the browser reaches it. Required |
+| `secret_key` | `string`  |         | Secret key of the site key. Required                              |
+| `verify_url` | `?string` | `null`  | The `/siteverify` URL, as the server reaches it                   |
+
+## `cap.widget`
+
+Each setting is an asset path, versioned by the Asset component when it is installed, or a URL. See
+[self-hosting the widget](/guides/self-hosting/).
+
+| Option       | Type      | Default                                        | Description                                                                                             |
+| ------------ | --------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `script`     | `?string` | `'bundles/silarhicap/widget/cap.min.js'`       | The `cap-widget` script. `null` when your application imports `cap-widget` itself                       |
+| `wasm_url`   | `?string` | `'bundles/silarhicap/widget/cap_wasm_bg.wasm'` | The `cap_wasm_bg.wasm` solver (`window.CAP_CUSTOM_WASM_URL`). `null` for the widget's default, jsDelivr |
+| `hashwx_url` | `?string` | `'bundles/silarhicap/widget/hashwx.wasm'`      | The `hashwx.wasm` solver (`window.CAP_CUSTOM_HASHWX_URL`). `null` for the widget's default, jsDelivr    |
+
+## Environment variables
+
+| Variable         | Read by                           |
+| ---------------- | --------------------------------- |
+| `CAP_ENDPOINT`   | the default value of `endpoint`   |
+| `CAP_SECRET_KEY` | the default value of `secret_key` |
+
+Name your own env vars for the other site keys: `'%env(CAP_SIGNUP_ENDPOINT)%'`.
+
+## Errors
+
+The container fails to build when the configuration cannot work:
+
+| Exception                       | When                                                                              |
+| ------------------------------- | --------------------------------------------------------------------------------- |
+| `InvalidConfigurationException` | A site key of `site_keys` is named `default`, or lacks `endpoint` or `secret_key` |
+| `LogicException`                | `test_tokens` is set in the `prod` environment                                    |
+| `LogicException`                | `http_client` is `null` and `symfony/http-client` is not installed                |

@@ -41,7 +41,7 @@ cap:
 
 `assets/controllers.json` gets the controller when Flex installs the bundle; otherwise add it:
 
-```json
+```json title="assets/controllers.json"
 {
     "controllers": {
         "@silarhi/cap-bundle": {
@@ -96,12 +96,12 @@ startStimulusApp()
 ```
 
 Vite builds the controller into its own chunk, loaded the first time a page shows a protected form, in production
-builds as with the dev server. The widget is not bundled: the controller loads it from your web root. To put your Content-Security-Policy nonce on the tags Reprise
-renders, use its `RenderAssetTagEvent`; the `csp_nonce` option of `CapType` still covers the styles of the widget
-(see [Content Security Policy](/guides/content-security-policy/)).
+builds as with the dev server. The widget is not bundled: the controller loads it from your web root. To put your
+Content-Security-Policy nonce on the tags Reprise renders, use its `RenderAssetTagEvent`; the `csp_nonce` option of
+`CapType` still covers the styles of the widget (see [Content Security Policy](/guides/content-security-policy/)).
 
 The controller has two actions: `solve` (solve now) and `reset` (forget the token), e.g.
-`data-action="click->silarhi--cap-bundle--cap#solve"`.
+`data-action="click->silarhi--cap-bundle--cap#solve"`. See the [JavaScript reference](/reference/javascript/#stimulus-controller).
 
 ## With a listener library
 
@@ -139,6 +139,7 @@ const app = new App({
 With htmx:
 
 ```js
+// assets/app.js
 import { connect, SELECTOR } from '@silarhi/cap-bundle'
 
 htmx.onLoad((content) => content.querySelectorAll(SELECTOR).forEach(connect))
@@ -153,56 +154,37 @@ pnpm add -D cap-widget
 ```
 
 ```js
+// assets/app.js
 import 'cap-widget'
 import { install } from '@silarhi/cap-bundle'
 
 install()
 ```
 
-with `render_scripts: false`, and the widget settings of [importing cap-widget yourself](/guides/self-hosting/#importing-cap-widget-yourself). `install()` is idempotent. Add the adapters your
-application needs, for instance [Turbo's](/guides/turbo/#the-turbo-adapter):
+with `render_scripts: false`, and the widget settings of
+[importing cap-widget yourself](/guides/self-hosting/#importing-cap-widget-yourself). `install()` is idempotent. Add the
+adapters your application needs, for instance [Turbo's](/guides/turbo/#the-turbo-adapter):
 
 ```js
+// assets/app.js
 import { installTurbo } from '@silarhi/cap-bundle/turbo'
 
 installTurbo()
 ```
 
-## API
-
-```js
-import { configure, connect, install, loadWidget, reset, solve } from '@silarhi/cap-bundle'
-```
-
-| Function              | Description                                                                                        |
-| --------------------- | -------------------------------------------------------------------------------------------------- |
-| `connect(element)`    | Everything a challenge needs: `install()`, the adapters it lists, `configure()`, `loadWidget()`    |
-| `install()`           | Listens to the document for protected forms. Call it once; later calls do nothing                  |
-| `solve(element)`      | Solves the challenges of a form (or one challenge) that have no token. Resolves `false` on failure |
-| `reset(element)`      | Forgets the tokens of a form, a challenge or the `document`                                        |
-| `configure(element)`  | Copies the widget settings of a challenge (solver URLs, nonce) to the globals the widget reads     |
-| `loadWidget(element)` | Loads the widget script of a challenge, unless `<cap-widget>` is defined. Call `configure()` first |
-| `installTurbo()`      | From `@silarhi/cap-bundle/turbo`: forgets the tokens Turbo submitted or cached                     |
-| `installLive()`       | From `@silarhi/cap-bundle/live`: sends the token of Live Component forms with their action only    |
-| `tokenOf(element)`    | The token of a challenge, `''` when it has none                                                    |
-
 ## Events
 
-Dispatched on the form, bubbling, when the bundle solves challenges before submitting it:
+The bundle dispatches `cap:solving`, `cap:solved` and `cap:failed` on a form while it solves its challenges before
+submitting it, and `cap:progress` as a challenge progresses. The
+[JavaScript reference](/reference/javascript/#events) lists them with their `detail`, and the functions the package
+exports.
 
-| Event          | `event.detail`        | When                                                                          |
-| -------------- | --------------------- | ----------------------------------------------------------------------------- |
-| `cap:solving`  | `{ fields }`          | The visitor submitted, challenges are being solved: the form is `aria-busy`   |
-| `cap:solved`   | `{ fields }`          | Solved: the form is submitted again, with the same submit button              |
-| `cap:failed`   | `{ fields, error }`   | A challenge failed: the form is submitted all the same, the server rejects it |
-| `cap:progress` | `{ field, progress }` | A challenge progressed, from `0` to `100`, whatever started solving it        |
-
-`fields` are the challenges being solved (`<cap-widget>` elements and the hidden inputs of invisible ones), `error`
-is Cap's message for the first one that failed (`null` without one). `cap:progress` is dispatched on the form of the
-challenge, on the challenge itself outside a form, for every mode: it is the way to show the progress of an invisible
-challenge, whose widget is out of the page.
+:::note[Added in 0.5]
+`event.detail` on `cap:solving`, `cap:solved` and `cap:failed`, and the `cap:progress` event.
+:::
 
 ```js
+// assets/app.js
 document.addEventListener('cap:solving', (event) => {
     event.target.querySelector('[type=submit]')?.classList.add('btn-loading')
 })
@@ -215,11 +197,13 @@ document.addEventListener('cap:progress', (event) => {
 With TypeScript, the details are exported: `CapSolveDetail`, `CapFailedDetail`, `CapProgressDetail`.
 
 ```ts
+// assets/contact.ts
 import type { CapProgressDetail } from '@silarhi/cap-bundle'
 
-form.addEventListener('cap:progress', (event) => {
+const form = document.querySelector<HTMLFormElement>('form[name="contact"]')
+
+form?.addEventListener('cap:progress', (event) => {
     const { progress } = (event as CustomEvent<CapProgressDetail>).detail
+    // ...
 })
 ```
-
-Cap's own events (`solve`, `progress`, `error`, `reset`) are dispatched on the `<cap-widget>`.

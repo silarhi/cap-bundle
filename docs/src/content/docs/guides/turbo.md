@@ -23,6 +23,7 @@ The script of the bundle and the Stimulus controller install it on the pages wit
 [your own bundle](/guides/javascript/#with-your-own-bundle), install it yourself:
 
 ```js
+// assets/app.js
 import { install } from '@silarhi/cap-bundle'
 import { installTurbo } from '@silarhi/cap-bundle/turbo'
 
@@ -52,7 +53,10 @@ The submit handling runs before your own listeners (it listens in the capture ph
 listener runs, the token is in the form data. A token is single-use, so reset it when the form stays on the page:
 
 ```js
+// assets/contact.js
 import { reset } from '@silarhi/cap-bundle'
+
+const form = document.querySelector('form[name="contact"]')
 
 form.addEventListener('submit', async (event) => {
     event.preventDefault()
@@ -85,19 +89,45 @@ cap:
 The usual Live form works as is:
 
 ```twig
-{{ form_start(form, { attr: { 'data-action': 'live#action:prevent', 'data-live-action-param': 'save' } }) }}
-    {{ form_row(form.email) }}
-    {{ form_row(form.captcha) }}
-    <button type="submit">Send</button>
-{{ form_end(form) }}
+{# templates/components/ContactForm.html.twig #}
+<div {{ attributes }}>
+    {{ form_start(form, { attr: { 'data-action': 'live#action:prevent', 'data-live-action-param': 'save' } }) }}
+        {{ form_row(form.email) }}
+        {{ form_row(form.captcha) }}
+        <button type="submit">Send</button>
+    {{ form_end(form) }}
+</div>
 ```
 
 ```php
-#[LiveAction]
-public function save(): void
+// src/Twig/Components/ContactForm.php
+namespace App\Twig\Components;
+
+use App\Form\ContactType;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormInterface;
+use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
+use Symfony\UX\LiveComponent\Attribute\LiveAction;
+use Symfony\UX\LiveComponent\ComponentWithFormTrait;
+use Symfony\UX\LiveComponent\DefaultActionTrait;
+
+#[AsLiveComponent]
+final class ContactForm extends AbstractController
 {
-    $this->submitForm(); // redeems the token, once
-    // ...
+    use ComponentWithFormTrait;
+    use DefaultActionTrait;
+
+    #[LiveAction]
+    public function save(): void
+    {
+        $this->submitForm(); // redeems the token, once
+        // ...
+    }
+
+    protected function instantiateForm(): FormInterface
+    {
+        return $this->createForm(ContactType::class);
+    }
 }
 ```
 

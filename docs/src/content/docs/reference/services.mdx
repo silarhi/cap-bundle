@@ -1,0 +1,141 @@
+---
+title: Services and verifiers
+description: The service IDs and autowiring aliases of the Cap Bundle, the verifier interface, VerificationResult, the logs and the exceptions.
+sidebar:
+    order: 4
+---
+
+import Since from '@silarhi/docs-kit/components/Since.astro'
+
+## Services
+
+Every service is private: inject it, through its autowiring alias when it has one.
+
+| Service ID                      | Class                               | Autowiring                                                                                            | Tags                                             |
+| ------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `cap.verifier`                  | `CapVerifier`, or `TestCapVerifier` | `CapVerifierInterface`                                                                                | `monolog.logger` (channel `cap`)                 |
+| `cap.verifier.<name>`           | `CapVerifier`, or `TestCapVerifier` | <Since version="0.5" /> `CapVerifierInterface $<name>CapVerifier`, `#[Target('<name>.cap_verifier')]` | `monolog.logger` (channel `cap`)                 |
+| `cap.validator`                 | `CapValidator`                      |                                                                                                       | `validator.constraint_validator`, `kernel.reset` |
+| `cap.form_type`                 | `CapType`                           |                                                                                                       | `form.type`                                      |
+| `cap.verifier.traceable`        | `TraceableCapVerifier`              |                                                                                                       | `kernel.reset`                                   |
+| `cap.verifier.<name>.traceable` | `TraceableCapVerifier`              |                                                                                                       | `kernel.reset`                                   |
+| `cap.data_collector`            | `CapDataCollector`                  |                                                                                                       | `data_collector` (`cap`)                         |
+
+- `cap.verifier` verifies the tokens of the default site key (`cap.endpoint`, `cap.secret_key`), `cap.verifier.<name>`
+  those of each site key of `cap.site_keys`.
+- With `cap.test_tokens`, every verifier is a `TestCapVerifier`, which never calls the Cap server.
+- The `*.traceable` services and `cap.data_collector` <Since version="0.5" /> exist with `cap.profiler: true` only:
+  each `TraceableCapVerifier` decorates a verifier and records its verifications for the profiler panel.
+
+## Decorating a verifier
+
+`CapVerifierInterface` is the extension point: decorate `cap.verifier` (or `cap.verifier.<name>`) to observe or
+change the verifications, and `CapValidator` and your services use your decorator.
+
+```php
+// src/Cap/MeteredCapVerifier.php
+namespace App\Cap;
+
+use Silarhi\CapBundle\Verifier\CapVerifierInterface;
+use Silarhi\CapBundle\Verifier\VerificationResult;
+use Symfony\Component\DependencyInjection\Attribute\AsDecorator;
+use Symfony\Component\DependencyInjection\Attribute\AutowireDecorated;
+
+#[AsDecorator('cap.verifier')]
+final readonly class MeteredCapVerifier implements CapVerifierInterface
+{
+    public function __construct(
+        #[AutowireDecorated]
+        private CapVerifierInterface $inner,
+    ) {
+    }
+
+    public function verify(string $token): VerificationResult
+    {
+        $result = $this->inner->verify($token);
+        // ... count $result->error in your metrics
+
+        return $result;
+    }
+}
+```
+
+Keep the contract of the interface: never throw, and return a failure when the token cannot be verified.
+
+## `CapVerifierInterface`
+
+`Silarhi\CapBundle\Verifier\CapVerifierInterface` has one method:
+
+```php
+public function verify(string $token): VerificationResult;
+```
+
+It redeems a token solved by the widget against the `/siteverify` endpoint of the Cap server. Tokens are single-use: a
+second verification of the same token fails. It never throws: a Cap server out of reach is a failed verification
+(`connection-failed`), so a protected form fails closed. Unlike the constraint, it ignores `cap.enabled`.
+
+### `CapVerifier`
+
+The implementation calling the Cap server, with any PSR-18 client and PSR-17 factories.
+
+| Method                                                                                                                                                                                                                       | Description                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `__construct(string $verifyUrl, string $secretKey, ClientInterface $httpClient, RequestFactoryInterface $requestFactory, StreamFactoryInterface $streamFactory, ?LoggerInterface $logger = null)`                            | Verifies at `$verifyUrl`                                                                       |
+| `static fromEndpoint(string $endpoint, string $secretKey, ?string $verifyUrl, ClientInterface $httpClient, RequestFactoryInterface $requestFactory, StreamFactoryInterface $streamFactory, ?LoggerInterface $logger = null)` | Verifies at `$verifyUrl`, or at `<endpoint>siteverify` when it is `null`: what the bundle uses |
+
+### `TestCapVerifier`
+
+<Since version="0.5" />
+
+`new TestCapVerifier(['valid-cap-token'])` accepts the tokens it is given, as often as they are sent, and refuses any
+other with `TestCapVerifier::ERROR_TOKEN_NOT_FOUND` (`Token not found`), as the Cap server refuses an unknown token. An
+empty token fails with `missing-input-response`. See [testing](/guides/testing/).
+
+## `VerificationResult`
+
+`Silarhi\CapBundle\Verifier\VerificationResult` is the answer of the verifier.
+
+| Member                   | Type      | Description                                  |
+| ------------------------ | --------- | -------------------------------------------- |
+| `$success`               | `bool`    | Whether the Cap server accepted the token    |
+| `$error`                 | `?string` | Why it did not, `null` on success: see below |
+| `isSuccess()`            | `bool`    | `$success`                                   |
+| `static success()`       | `self`    | A successful result                          |
+| `static failure($error)` | `self`    | A failed result, with its error              |
+
+### Verification errors
+
+`$error` is the error of the Cap server, or one of the `VerificationResult::ERROR_*` constants when the bundle got no
+answer from it. The `Cap` constraint passes it to its message as `{{ error }}`.
+
+| Error                        | Constant                                        | Meaning                                                                          |
+| ---------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------- |
+| `Token not found`            |                                                 | Unknown or already redeemed token (Cap's message)                                |
+| `Token expired`              |                                                 | Solved too long ago (Cap's message)                                              |
+| `Invalid site key or secret` |                                                 | Check `secret_key`, and the site key of `endpoint` (Cap's message)               |
+| `missing-input-response`     | `ERROR_MISSING_RESPONSE`                        | Empty token: no request sent                                                     |
+| `invalid-input-response`     | `ERROR_INVALID_TOKEN` <Since version="0.6.2" /> | Not UTF-8, or a token of another site key than the verify URL's: no request sent |
+| `connection-failed`          | `ERROR_CONNECTION_FAILED`                       | DNS, connection or timeout error                                                 |
+| `bad-response`               | `ERROR_BAD_RESPONSE`                            | Cap answered a 5xx                                                               |
+| `invalid-json`               | `ERROR_INVALID_JSON`                            | Cap answered something else than JSON                                            |
+| `unknown-error`              | `ERROR_UNKNOWN`                                 | Cap said no without a reason                                                     |
+
+## Logs
+
+`CapVerifier` logs on the `cap` channel, when it is given a logger (the bundle passes `logger` when it exists):
+
+| Level   | When                                                                                                                             |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `info`  | A token the visitor got wrong: `Token not found`, `Token expired`, `Missing required parameters`, `invalid-input-response`       |
+| `error` | Any other refusal of the Cap server (a wrong secret key, Cap's rate limit…), a Cap server out of reach, a 5xx, a non-JSON answer |
+
+## Exceptions
+
+| Exception                                                             | Thrown by                  | When                                                                                   |
+| --------------------------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------- |
+| `InvalidConfigurationException`                                       | The container build        | Invalid `cap` configuration: a site key named `default`, a missing `endpoint`…         |
+| `LogicException`                                                      | The container build        | `cap.test_tokens` set in `prod`, or no `cap.http_client` without `symfony/http-client` |
+| `Symfony\Component\OptionsResolver\Exception\InvalidOptionsException` | `CapType`                  | An unknown `site_key`, an invalid `mode` or `floating_position`                        |
+| `Symfony\Component\Validator\Exception\ConstraintDefinitionException` | `CapValidator::validate()` | `Cap::$siteKey` names a site key that is not configured                                |
+
+`CapVerifierInterface::verify()` never throws.
