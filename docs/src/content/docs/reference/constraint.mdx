@@ -1,0 +1,66 @@
+---
+title: Cap constraint
+description: The options, error codes and messages of the Cap validation constraint, and the CapValidator behind it.
+sidebar:
+    order: 3
+---
+
+import Since from '@silarhi/docs-kit/components/Since.astro'
+
+`Silarhi\CapBundle\Validator\Cap` checks that a value is a token the Cap server accepts. `CapType` adds it to its
+field; put it on a property yourself to protect a [JSON endpoint or a DTO](/guides/api/). It applies to properties and
+methods, and is repeatable.
+
+## Options
+
+| Option           | Type        | Default                    | Description                                                                                                                                              |
+| ---------------- | ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `message`        | `string`    | `'cap.validation.invalid'` | Message when the Cap server rejects the token, or cannot be reached. `{{ error }}` is the reason: see [errors](/reference/services/#verification-errors) |
+| `missingMessage` | `string`    | `'cap.validation.missing'` | Message when the value is empty                                                                                                                          |
+| `siteKey`        | `?string`   | `null`                     | <Since version="0.5" /> A site key of [`cap.site_keys`](/reference/configuration/#capsite_keys), `null` for the default one                              |
+| `groups`         | `?string[]` | `null`                     | The validation groups                                                                                                                                    |
+| `payload`        | `mixed`     | `null`                     | Arbitrary data, as for every constraint                                                                                                                  |
+
+## Error codes
+
+| Constant             | Code                                   | Message          | When                                          |
+| -------------------- | -------------------------------------- | ---------------- | --------------------------------------------- |
+| `Cap::MISSING_ERROR` | `b1b5a2f4-3c1e-4d55-9a8e-6f2f1c0f6a21` | `missingMessage` | The value is `null`, empty or only whitespace |
+| `Cap::INVALID_ERROR` | `5d0e6c3a-8f9b-4b7e-a1d2-4c6e9b3f7a10` | `message`        | The verifier refused the token                |
+
+## Messages
+
+The messages are translation keys of the `validators` domain: they need the translator. The bundle translates them in
+English, French, German, Spanish, Italian, Dutch and Portuguese.
+
+| Key                      | English                                          |
+| ------------------------ | ------------------------------------------------ |
+| `cap.validation.missing` | Please verify you are human.                     |
+| `cap.validation.invalid` | The human verification failed, please try again. |
+
+## `CapValidator`
+
+`Silarhi\CapBundle\Validator\CapValidator` is the `cap.validator` service. It trims the value, then redeems it with the
+verifier of the site key of the constraint. With `cap.enabled: false`, it accepts every value without calling the Cap
+server.
+
+| Method            | Returns               | Description                                                                                           |
+| ----------------- | --------------------- | ----------------------------------------------------------------------------------------------------- |
+| `getLastResult()` | `?VerificationResult` | The answer to the last token validated, `null` when none was sent: to log why a submission failed     |
+| `reset()`         | `void`                | Forgets the last result. The `kernel.reset` tag calls it between the requests of long-running workers |
+
+| Constructor argument | Type                   | Default | Description                                                                                 |
+| -------------------- | ---------------------- | ------- | ------------------------------------------------------------------------------------------- |
+| `verifier`           | `CapVerifierInterface` |         | The verifier of the default site key                                                        |
+| `enabled`            | `bool`                 | `true`  | `false` accepts every value                                                                 |
+| `verifiers`          | `?ContainerInterface`  | `null`  | <Since version="0.5" /> A PSR-11 container of the verifiers of the other site keys, by name |
+
+`validate()` throws:
+
+| Exception                       | When                                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `ConstraintDefinitionException` | `siteKey` names a site key that is not configured                                                      |
+| `UnexpectedValueException`      | The value is neither `null`, a string nor a `Stringable`: the validator turns it into a type violation |
+| `UnexpectedTypeException`       | The constraint is not a `Cap`                                                                          |
+
+All three are in the `Symfony\Component\Validator\Exception` namespace.

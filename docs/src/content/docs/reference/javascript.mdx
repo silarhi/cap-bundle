@@ -1,0 +1,85 @@
+---
+title: JavaScript API
+description: The exports of the @silarhi/cap-bundle package, the Stimulus controller and the cap:* events.
+sidebar:
+    order: 5
+---
+
+import Since from '@silarhi/docs-kit/components/Since.astro'
+
+The package ships with the bundle, in `vendor/silarhi/cap-bundle/assets`: there is no npm release. The
+[JavaScript guide](/guides/javascript/) shows how it reaches the page.
+
+## Functions
+
+```js
+import { configure, connect, install, loadWidget, reset, solve, tokenOf } from '@silarhi/cap-bundle'
+```
+
+| Function              | Description                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `connect(element)`    | Everything a challenge needs: `install()`, the adapters it lists, `configure()`, `loadWidget()`. Idempotent |
+| `install()`           | Listens to the document for protected forms. Call it once; later calls do nothing                           |
+| `solve(element)`      | Solves the challenges of a form (or one challenge) that have no token. Resolves `false` on failure          |
+| `reset(element)`      | Forgets the tokens of a form, a challenge or the `document`                                                 |
+| `configure(element)`  | Copies the widget settings of a challenge (solver URLs, nonce) to the globals the widget reads              |
+| `loadWidget(element)` | Loads the widget script of a challenge, unless `<cap-widget>` is defined. Call `configure()` first          |
+| `tokenOf(element)`    | The token of a challenge, `''` when it has none                                                             |
+| `installTurbo()`      | From `@silarhi/cap-bundle/turbo`: forgets the tokens Turbo submitted or cached                              |
+| `installLive()`       | From `@silarhi/cap-bundle/live`: sends the token of Live Component forms with their action only             |
+
+`SELECTOR` is the CSS selector of the challenges `CapType` renders, `[data-silarhi-cap]`.
+
+## Types
+
+| Type                | Description                                                                                           |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| `CapField`          | <Since version="0.5" /> A challenge: a `<cap-widget>`, or the hidden input of an invisible one        |
+| `CapWidgetElement`  | A `<cap-widget>` element                                                                              |
+| `CapSolveDetail`    | <Since version="0.5" /> The `detail` of `cap:solving` and `cap:solved`: `{ fields: CapField[] }`      |
+| `CapFailedDetail`   | <Since version="0.5" /> The `detail` of `cap:failed`: `{ fields: CapField[], error: string \| null }` |
+| `CapProgressDetail` | <Since version="0.5" /> The `detail` of `cap:progress`: `{ field: CapField, progress: number }`       |
+
+## Stimulus controller
+
+StimulusBundle and Symfony Reprise register `@silarhi/cap-bundle/controller` as `silarhi--cap-bundle--cap`, lazy.
+`CapType` puts it on every challenge: on connect, it calls `connect()`.
+
+| Action  | Description                                                                                                               |
+| ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `solve` | Solves the challenge now: `data-action="click->silarhi--cap-bundle--cap#solve"`                                           |
+| `reset` | Forgets the token, after submitting the form with `fetch()`: `data-action="my-form:sent->silarhi--cap-bundle--cap#reset"` |
+
+## Events
+
+Dispatched on the form, bubbling, when the bundle solves challenges before submitting it:
+
+| Event          | `event.detail`                                | When                                                                          |
+| -------------- | --------------------------------------------- | ----------------------------------------------------------------------------- |
+| `cap:solving`  | `{ fields }` <Since version="0.5" />          | The visitor submitted, challenges are being solved: the form is `aria-busy`   |
+| `cap:solved`   | `{ fields }` <Since version="0.5" />          | Solved: the form is submitted again, with the same submit button              |
+| `cap:failed`   | `{ fields, error }` <Since version="0.5" />   | A challenge failed: the form is submitted all the same, the server rejects it |
+| `cap:progress` | `{ field, progress }` <Since version="0.5" /> | A challenge progressed, from `0` to `100`, whatever started solving it        |
+
+`fields` are the challenges being solved (`<cap-widget>` elements and the hidden inputs of invisible ones), `error`
+is Cap's message for the first one that failed (`null` without one). `cap:progress` is dispatched on the form of the
+challenge, on the challenge itself outside a form, for every mode. Before 0.5, `cap:solving`, `cap:solved` and
+`cap:failed` had no `detail`, and there was no `cap:progress`.
+
+Cap's own events (`solve`, `progress`, `error`, `reset`) are dispatched on the `<cap-widget>`.
+
+## HTML attributes
+
+`CapType` renders these attributes on the challenge; the JavaScript reads them.
+
+| Attribute                     | Content                                                               |
+| ----------------------------- | --------------------------------------------------------------------- |
+| `data-silarhi-cap`            | The mode: `checkbox`, `floating` or `invisible`                       |
+| `data-silarhi-cap-script`     | The URL of `cap.widget.script`                                        |
+| `data-silarhi-cap-wasm-url`   | The URL of `cap.widget.wasm_url`                                      |
+| `data-silarhi-cap-hashwx-url` | The URL of `cap.widget.hashwx_url`                                    |
+| `data-silarhi-cap-nonce`      | The `csp_nonce` option                                                |
+| `data-silarhi-cap-adapters`   | `cap.adapters`, space-separated                                       |
+| `data-silarhi-cap-position`   | <Since version="0.5" /> Floating mode: the `floating_position` option |
+| `data-silarhi-cap-offset`     | <Since version="0.5" /> Floating mode: the `floating_offset` option   |
+| `data-cap-*`                  | Cap's own attributes: `data-cap-api-endpoint`, `data-cap-lang`…       |

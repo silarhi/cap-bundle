@@ -1,0 +1,107 @@
+---
+title: CapType
+description: The options of the CapType form field, the CapMode enum, the form theme block and its variables.
+sidebar:
+    order: 2
+---
+
+import Since from '@silarhi/docs-kit/components/Since.astro'
+
+`Silarhi\CapBundle\Form\CapType` renders a Cap challenge and validates its token on submit. Its block prefix is
+`silarhi_cap`. The [form type guide](/guides/form-type/) shows each mode with the HTML it renders.
+
+## Options
+
+| Option                | Type                | Default             | Description                                                                                                                                 |
+| --------------------- | ------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mode`                | `CapMode`, `string` | `CapMode::Checkbox` | How the challenge shows: see [`CapMode`](#capmode). Also takes the values of the enum (`'checkbox'`, `'floating'`, `'invisible'`)           |
+| `site_key`            | `?string`           | `null`              | <Since version="0.5" /> A site key of [`cap.site_keys`](/reference/configuration/#capsite_keys), `null` for the default one                 |
+| `locale`              | `?string`           | `null`              | Language of the widget labels (`data-cap-lang`). `null`: the locale of the current request                                                  |
+| `i18n`                | `string[]`          | `[]`                | Widget labels, keyed by the suffix of their `data-cap-i18n-*` attribute: see [labels and languages](/guides/translations/)                  |
+| `worker_count`        | `?int`              | `null`              | Number of solver workers (`data-cap-worker-count`). `null`: Cap uses one per CPU core                                                       |
+| `troubleshooting_url` | `?string`           | `null`              | The "Troubleshooting" link Cap shows a blocked visitor (`data-cap-troubleshooting-url`)                                                     |
+| `csp_nonce`           | `?string`           | `null`              | Nonce of the `<script>` of the bundle and of the styles the widget injects: see [Content Security Policy](/guides/content-security-policy/) |
+| `haptics`             | `bool`              | `true`              | <Since version="0.5" /> `false` turns off the vibrations of the widget on mobile (`data-cap-disable-haptics`)                               |
+| `floating_position`   | `string`            | `'top'`             | <Since version="0.5" /> `CapMode::Floating`: the widget shows up above (`'top'`) or below (`'bottom'`) the submit button                    |
+| `floating_offset`     | `int`               | `8`                 | <Since version="0.5" /> `CapMode::Floating`: the gap between the widget and the submit button, in pixels                                    |
+
+An unknown `site_key`, a `mode` that is not a value of `CapMode` or a `floating_position` other than `top` and `bottom`
+throws an `InvalidOptionsException` when the form is built.
+
+### Options of `FormType` it changes
+
+| Option           | Default                          | Description                                                                                                  |
+| ---------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `constraints`    | `[new Cap(siteKey: <site_key>)]` | Replace it to change the messages, and pass the same `siteKey`: `[new Cap(siteKey: 'signup', message: '…')]` |
+| `mapped`         | `false`                          | The token never reaches your entity or DTO                                                                   |
+| `label`          | `false`                          | The widget carries its own label                                                                             |
+| `error_bubbling` | `false`                          | Errors stay on the field                                                                                     |
+| `compound`       | `false`                          |                                                                                                              |
+| `empty_data`     | `''`                             | A missing token fails with `Cap::MISSING_ERROR`                                                              |
+| `required`       | `true`                           | Checkbox mode only: the browser asks to tick the widget before submitting                                    |
+| `attr`           | `[]`                             | Attributes of the `<cap-widget>`, or of the hidden input in invisible mode                                   |
+
+## `CapMode`
+
+`Silarhi\CapBundle\Form\CapMode` is a string-backed enum.
+
+| Case                 | Value         | Renders                                                                                                        |
+| -------------------- | ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `CapMode::Checkbox`  | `'checkbox'`  | Cap's widget, a checkbox solved in the background as soon as the visitor interacts with the page               |
+| `CapMode::Floating`  | `'floating'`  | <Since version="0.5" /> Cap's widget, hidden until the form is submitted, then shown next to the submit button |
+| `CapMode::Invisible` | `'invisible'` | A hidden input, solved with Cap's programmatic mode when the visitor focuses the form or submits it            |
+
+## Form theme
+
+The bundle adds `@SilarhiCap/form/cap_widget.html.twig` to `twig.form_themes`. Its `silarhi_cap_widget` block renders
+the challenge, and the `<script>` of the bundle unless `cap.render_scripts` is `false`. When `cap.enabled` is `false`,
+it renders nothing.
+
+The bundle adds no Twig function or filter. To change the markup, override the block in a form theme of your own,
+with these variables:
+
+| Variable              | Type       | Content                                                                          |
+| --------------------- | ---------- | -------------------------------------------------------------------------------- |
+| `enabled`             | `bool`     | `cap.enabled`                                                                    |
+| `mode`                | `string`   | The value of the `mode` option: `checkbox`, `floating` or `invisible`            |
+| `endpoint`            | `string`   | The API endpoint of the site key, with a trailing slash                          |
+| `locale`              | `?string`  | The `locale` option, or the locale of the request                                |
+| `worker_count`        | `?int`     | The `worker_count` option                                                        |
+| `troubleshooting_url` | `?string`  | The `troubleshooting_url` option                                                 |
+| `i18n`                | `string[]` | The `i18n` option                                                                |
+| `csp_nonce`           | `?string`  | The `csp_nonce` option                                                           |
+| `haptics`             | `bool`     | The `haptics` option                                                             |
+| `floating_position`   | `string`   | The `floating_position` option                                                   |
+| `floating_offset`     | `int`      | The `floating_offset` option                                                     |
+| `widget_script`       | `?string`  | The URL of `cap.widget.script`                                                   |
+| `wasm_url`            | `?string`  | The URL of `cap.widget.wasm_url`                                                 |
+| `hashwx_url`          | `?string`  | The URL of `cap.widget.hashwx_url`                                               |
+| `adapters`            | `string[]` | `cap.adapters`                                                                   |
+| `script_url`          | `?string`  | The URL of the script of the bundle, `null` when `cap.render_scripts` is `false` |
+
+## Constants
+
+| Constant                      | Value                                        |
+| ----------------------------- | -------------------------------------------- |
+| `CapType::SCRIPT_PATH`        | `bundles/silarhicap/cap.js`                  |
+| `CapType::WIDGET_SCRIPT_PATH` | `bundles/silarhicap/widget/cap.min.js`       |
+| `CapType::WASM_PATH`          | `bundles/silarhicap/widget/cap_wasm_bg.wasm` |
+| `CapType::HASHWX_PATH`        | `bundles/silarhicap/widget/hashwx.wasm`      |
+
+## Constructor
+
+The bundle builds `CapType` from the configuration. Without the bundle, build it yourself (see
+[without the bundle](/getting-started/installation/#without-the-bundle)):
+
+| Argument        | Type                    | Default | Configuration                                                                       |
+| --------------- | ----------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `endpoint`      | `string`                |         | `cap.endpoint`                                                                      |
+| `enabled`       | `bool`                  | `true`  | `cap.enabled`                                                                       |
+| `renderScripts` | `bool`                  | `true`  | `cap.render_scripts`                                                                |
+| `widgetScript`  | `?string`               | `null`  | `cap.widget.script`                                                                 |
+| `wasmUrl`       | `?string`               | `null`  | `cap.widget.wasm_url`                                                               |
+| `hashwxUrl`     | `?string`               | `null`  | `cap.widget.hashwx_url`                                                             |
+| `adapters`      | `string[]`              | `[]`    | `cap.adapters`                                                                      |
+| `packages`      | `?Packages`             | `null`  | `assets.packages`                                                                   |
+| `requestStack`  | `?RequestStack`         | `null`  | `request_stack`                                                                     |
+| `endpoints`     | `array<string, string>` | `[]`    | <Since version="0.5" /> The `endpoint` of each site key of `cap.site_keys`, by name |
