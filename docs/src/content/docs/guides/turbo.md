@@ -70,7 +70,7 @@ With the Stimulus controller: `data-action="my-form:sent->silarhi--cap-bundle--c
 
 ## Live Components
 
-A form of a [Live Component](https://symfony.com/bundles/ux-live-component/current/index.html) using
+A form of a [Live Component](https://symfony.com/bundles/ux-live-component) using
 `ComponentWithFormTrait` is submitted, and so validated, on _every_ re-render: a token in the component's data would
 be redeemed by the first field the visitor changes, and the final action would fail. Turn on the Live adapter:
 

@@ -26,7 +26,7 @@ tests passed against a real Cap server. Update the bundle to update the widget.
 ## Another source
 
 Your Cap server can serve the widget too: start it with `ENABLE_ASSETS_SERVER=true` (see Cap's
-[asset server](https://trycap.dev/guide/standalone/options#asset-server)).
+[asset server](https://trycap.dev/guide/capd/options#asset-server)).
 
 ```yaml
 # config/packages/cap.yaml

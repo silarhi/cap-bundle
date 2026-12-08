@@ -78,7 +78,7 @@ not submit a form whose required control it cannot show.
 
 ## Invisible mode
 
-Nothing to see or click: the challenge is solved with Cap's [programmatic mode](https://trycap.dev/guide/programmatic)
+Nothing to see or click: the challenge is solved with Cap's [invisible mode](https://trycap.dev/guide/invisible)
 when the visitor focuses a field of the form, and on submit if they were faster.
 
 ```php

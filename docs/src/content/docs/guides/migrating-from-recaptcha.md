@@ -11,8 +11,8 @@ cookies, no tracking, no third party seeing your visitors, no score to tune. Com
 
 ## 1. Run a Cap server
 
-Start [Cap Standalone](https://trycap.dev/guide/standalone/) (one Docker container and a Valkey or Redis), create a
-site key in its dashboard, and keep its site key and secret key.
+Start [capd](https://trycap.dev/guide/capd/), Cap's standalone server (one Docker container and a Valkey or Redis),
+create a site key in its dashboard, and keep its site key and secret key.
 
 ## 2. Swap the bundles
 
