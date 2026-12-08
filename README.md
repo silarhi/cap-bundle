@@ -57,7 +57,7 @@
   [Without the bundle](#without-the-bundle)
 - A PSR-18 HTTP client and a PSR-17 implementation: Composer installs `symfony/http-client` and `nyholm/psr7` when
   the application has none (`php-http/discovery`), or set your own client
-- A [Cap Standalone](https://trycap.dev/guide/standalone/) server, and a site key created in its dashboard
+- A [capd](https://trycap.dev/guide/capd/) server (Cap Standalone), and a site key created in its dashboard
 
 ## Installation
 

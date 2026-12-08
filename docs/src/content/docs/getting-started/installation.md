@@ -12,8 +12,8 @@ sidebar:
   `symfony/validator` are enough: see [without the bundle](#without-the-bundle)
 - A PSR-18 HTTP client and a PSR-17 implementation: Symfony's HTTP client and `nyholm/psr7` unless the application
   has its own ([the HTTP client](/getting-started/configuration/#the-http-client))
-- A [Cap Standalone](https://trycap.dev/guide/standalone/) server reachable from your visitors' browsers, and a site
-  key created in its dashboard: you get a **site key** and a **secret key**
+- A [capd](https://trycap.dev/guide/capd/) server (Cap Standalone) reachable from your visitors' browsers, and a
+  site key created in its dashboard: you get a **site key** and a **secret key**
 
 ## Installation
 

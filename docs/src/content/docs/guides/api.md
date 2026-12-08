@@ -50,7 +50,7 @@ final class ContactController extends AbstractController
 [other site keys](/getting-started/configuration/#several-site-keys). The
 [constraint reference](/reference/constraint/) lists its options.
 
-On the client, solve the challenge with Cap's [programmatic mode](https://trycap.dev/guide/programmatic) and send the
+On the client, solve the challenge with Cap's [invisible mode](https://trycap.dev/guide/invisible) and send the
 token with the payload:
 
 ```js
