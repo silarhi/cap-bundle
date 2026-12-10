@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - Unreleased
+
+### Changed
+
+- First stable release, with the same API as 0.6.2: from 1.0 on, the Composer and the npm package follow
+  [Semantic Versioning](https://semver.org/spec/v2.0.0.html), so a BC break waits for the next major release and a
+  minor release only adds features.
+
 ## [0.6.2] - 2026-12-02
 
 ### Fixed
@@ -114,6 +122,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Validation messages as translation keys of the `validators` domain (`cap.validation.missing`,
   `cap.validation.invalid`), translated in English, French, German, Spanish, Italian, Dutch and Portuguese.
 
+[1.0.0]: https://github.com/silarhi/cap-bundle/compare/v0.6.2...HEAD
 [0.6.2]: https://github.com/silarhi/cap-bundle/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/silarhi/cap-bundle/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/silarhi/cap-bundle/compare/v0.5.0...v0.6.0

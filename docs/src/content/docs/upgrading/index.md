@@ -1,19 +1,24 @@
 ---
 title: Upgrading
-description: What changes, and what to do, when you upgrade the Cap Bundle from one 0.x release to the next.
+description: What changes, and what to do, when you upgrade the Cap Bundle to a new major release.
 sidebar:
     order: 1
 ---
 
-Until 1.0, each minor release of the bundle may break something: Composer treats `^0.5` as `>=0.5.0 <0.6.0`, so
-upgrading from 0.5 to 0.6 means changing the constraint in your `composer.json`:
+Since 1.0, the bundle follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html): only a major release (2.0)
+can break something, and `^1.0` takes every 1.x release. Before it, each 0.x minor release could: Composer treats `^0.5`
+as `>=0.5.0 <0.6.0`, so upgrading from 0.5 to 0.6 meant changing the constraint in your `composer.json`:
 
 ```bash
-composer require silarhi/cap-bundle:^0.6
+composer require silarhi/cap-bundle:^1.0
 ```
 
-Upgrade one minor at a time, and read its section below. The [changelog](https://github.com/silarhi/cap-bundle/blob/main/CHANGELOG.md)
+From 0.x, upgrade one minor at a time, and read its section below. The [changelog](https://github.com/silarhi/cap-bundle/blob/main/CHANGELOG.md)
 lists every change, fixes included.
+
+## From 0.6 to 1.0
+
+1.0 has the same API as 0.6: change the constraint to `^1.0`, nothing else.
 
 ## From 0.5 to 0.6
 
