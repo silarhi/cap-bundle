@@ -205,7 +205,7 @@ importers:
         version: 5.1.2(vitest@5.1.2)
       cap-widget:
         specifier: ^0.1.58
-        version: 0.1.63
+        version: 0.1.65
       jsdom:
         specifier: ^31.0.0
         version: 31.0.1
@@ -768,8 +768,8 @@ packages:
     resolution: {integrity: sha512-8zc+h51HxpodKsA7L4PpBNd+9qlrfuUcyUDE5a793BJfN4NZgwk7v9NmrY3ptZ+Sk0+ToigxSzkb47AsEgyizw==}
     engines: {node: '>=20.19.0'}
 
-  cap-widget@0.1.63:
-    resolution: {integrity: sha512-8NvncyO7F0OSzpsBuO5pV54eAV7IVLi0P9Ai8WIzxoldCnq4a8O3e6zc433IBZb9tDwqZuwQSzZEKj9katxxuA==}
+  cap-widget@0.1.65:
+    resolution: {integrity: sha512-YrRdq+dOSt3h1a/DIl11WxlDlaLD39k2YzB1Qznb/lDTtyzjuwW52kfBPXYGe2Ukjh/2/V4bns/NtU3ZdSmcuA==}
 
   chai@6.3.0:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
@@ -1592,7 +1592,7 @@ snapshots:
 
   cac@7.1.1: {}
 
-  cap-widget@0.1.63: {}
+  cap-widget@0.1.65: {}
 
   chai@6.3.0: {}
 
