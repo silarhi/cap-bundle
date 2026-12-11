@@ -16,7 +16,8 @@
         },
         {
             "matchManagers": ["composer"],
-            "rangeStrategy": "bump"
+            "rangeStrategy": "bump",
+            "matchDepTypes": ["require-dev"]
         },
         {
             "matchManagers": ["composer"],

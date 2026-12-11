@@ -24,7 +24,7 @@
         </div>
     {% endset %}
 
-    {% include '@WebProfiler/Profiler/toolbar_item.html.twig' with { link: profiler_url, status: nb_failures > 0 ? 'red' : '' } %}
+    {{ include('@WebProfiler/Profiler/toolbar_item.html.twig', {link: profiler_url, status: nb_failures > 0 ? 'red' : ''}) }}
 {% endblock %}
 
 {% block menu %}

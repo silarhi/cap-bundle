@@ -8,7 +8,7 @@
     {% if result %}<p id="result">{{ result }}</p>{% endif %}
     {% for name, form in forms %}
         <h2>{{ name }}</h2>
-        {{ form(form, { attr: { novalidate: 'novalidate' } }) }}
+        {{ form(form, {attr: {novalidate: 'novalidate'}}) }}
     {% endfor %}
 </body>
 </html>
