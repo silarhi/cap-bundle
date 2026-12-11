@@ -66,6 +66,14 @@ pnpm build
 pnpm e2e
 ```
 
+## Releases
+
+Both packages are released from the same git tag. Add the version's section to [CHANGELOG.md](CHANGELOG.md) and merge
+it, then publish a GitHub Release whose tag is that version (`v1.2.3`) on `main`: Packagist reads the tag, and the
+`Publish` workflow publishes `@silarhi/cap-bundle` to npm with provenance, with the version taken from the tag, so never
+bump `assets/package.json` by hand. A failed publish can be re-run with "Run workflow" on the existing tag; a version
+already on npm is skipped.
+
 ## Documentation
 
 The documentation site, [cap-bundle.silarhi.dev](https://cap-bundle.silarhi.dev), is built from the
