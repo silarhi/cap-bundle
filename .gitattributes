@@ -34,3 +34,4 @@
 /public/cap.js linguist-generated
 # Copied from cap-widget and @cap.js/wasm by `pnpm build`
 /public/widget/** linguist-vendored
+/.twig-cs-fixer.php export-ignore

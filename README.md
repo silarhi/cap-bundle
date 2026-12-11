@@ -1,11 +1,20 @@
 <p align="center">
     <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/github/license/silarhi/cap-bundle?style=for-the-badge&color=6f42c1&labelColor=1a1a2e">
-        <img src="https://img.shields.io/github/license/silarhi/cap-bundle?style=for-the-badge&color=6f42c1" alt="License">
+        <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/packagist/v/silarhi/cap-bundle?style=for-the-badge&label=stable&color=0d6efd&labelColor=1a1a2e">
+        <img src="https://img.shields.io/packagist/v/silarhi/cap-bundle?style=for-the-badge&label=stable&color=0d6efd"
+            alt="Latest Stable Version">
     </picture>
     <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/php-%3E%3D8.2-777bb4?style=for-the-badge&labelColor=1a1a2e">
-        <img src="https://img.shields.io/badge/php-%3E%3D8.2-777bb4?style=for-the-badge" alt="PHP Version">
+        <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/packagist/dt/silarhi/cap-bundle?style=for-the-badge&color=198754&labelColor=1a1a2e">
+        <img src="https://img.shields.io/packagist/dt/silarhi/cap-bundle?style=for-the-badge&color=198754" alt="Total Downloads">
+    </picture>
+    <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/packagist/l/silarhi/cap-bundle?style=for-the-badge&color=6f42c1&labelColor=1a1a2e">
+        <img src="https://img.shields.io/packagist/l/silarhi/cap-bundle?style=for-the-badge&color=6f42c1" alt="License">
+    </picture>
+    <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/packagist/php-v/silarhi/cap-bundle?style=for-the-badge&color=777bb4&labelColor=1a1a2e">
+        <img src="https://img.shields.io/packagist/php-v/silarhi/cap-bundle?style=for-the-badge&color=777bb4" alt="PHP Version">
     </picture>
     <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/github/actions/workflow/status/silarhi/cap-bundle/continuous-integration.yml?style=for-the-badge&label=CI&color=20c997&labelColor=1a1a2e">

@@ -73,7 +73,8 @@
         "symfony/translation-contracts": "^2.5 || ^3.0",
         "symfony/twig-bundle": "^6.4 || ^7.0 || ^8.0",
         "symfony/web-profiler-bundle": "^6.4 || ^7.0 || ^8.0",
-        "twig/twig": "^3.0"
+        "twig/twig": "^3.0",
+        "vincentlanglet/twig-cs-fixer": "^4.2.0"
     },
     "conflict": {
         "symfony/config": "<6.4",
@@ -113,7 +114,8 @@
         "sort-packages": true
     },
     "scripts": {
-        "bump:tools": "@composer bump ergebnis/composer-normalize friendsofphp/php-cs-fixer phpstan/* phpunit/phpunit rector/rector",
-        "test": "phpunit"
+        "bump:tools": "@composer bump ergebnis/composer-normalize friendsofphp/php-cs-fixer phpstan/* phpunit/phpunit rector/rector vincentlanglet/twig-cs-fixer",
+        "test": "phpunit",
+        "test:coverage": "phpunit"
     }
 }
