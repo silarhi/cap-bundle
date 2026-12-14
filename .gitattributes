@@ -6,6 +6,7 @@
 /.php-cs-fixer.dist.php export-ignore
 /.prettierignore export-ignore
 /.prettierrc export-ignore
+/.claude export-ignore
 /CLAUDE.md export-ignore
 /CONTRIBUTING.md export-ignore
 /docs export-ignore
