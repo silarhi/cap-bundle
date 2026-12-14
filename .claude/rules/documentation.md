@@ -12,7 +12,7 @@ Update the documentation when adding or modifying public API: form options, conf
 constraint, the verifier, the JavaScript exports and events (`cap:solving`, `cap:solved`, `cap:failed`).
 
 1. **`docs/`** — the documentation site (cap-bundle.silarhi.dev). Keep `README.md` short.
-2. **`CLAUDE.md`** — Repository Structure, Architecture Notes.
+2. **`CLAUDE.md`** — Repository Structure and the notes that apply to the whole bundle; a topic's architecture note goes in its rule file (`.claude/rules/`, see the Topic Rules table).
 3. **PHPDoc blocks** — on interfaces and services.
 4. **`CHANGELOG.md`** — an entry in the top section, titled with the next release (`## [X.Y.Z] - Unreleased`, link
    `[X.Y.Z]: …/compare/vA.B.C...vX.Y.Z`), [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) sections,
