@@ -187,18 +187,19 @@ inline-block }`, which beats the `hidden` attribute, and inline styles break str
 
 ## API Documentation
 
-**Always update documentation when adding or modifying public API**: form options, configuration options, the
+Update the documentation when adding or modifying public API: form options, configuration options, the
 constraint, the verifier, the JavaScript exports and events (`cap:solving`, `cap:solved`, `cap:failed`).
 
 1. **`docs/`** — the documentation site (cap-bundle.silarhi.dev). Keep `README.md` short.
 2. **`CLAUDE.md`** — Repository Structure, Architecture Notes.
 3. **PHPDoc blocks** — on interfaces and services.
-4. **`CHANGELOG.md`** — an entry in the top section, titled with the next release (e.g. `[0.2.0] - Unreleased`),
-   [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) sections, **BC break:** prefix. Skip dependency bumps, CI
-   and tooling changes.
+4. **`CHANGELOG.md`** — an entry in the top section, titled with the next release (`## [X.Y.Z] - Unreleased`, link
+   `[X.Y.Z]: …/compare/vA.B.C...vX.Y.Z`), [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) sections,
+   **BC break:** prefix. Skip dependency bumps, CI and tooling changes.
 
 ## Releases
 
 Lightweight tag `vX.Y.Z` on `origin/main` once CI is green, with a GitHub release whose notes follow the
-`CHANGELOG.md` entry. Packagist updates from the GitHub hook. The JavaScript ships with the Composer package: there is
-no npm release.
+`CHANGELOG.md` entry. Packagist updates from the GitHub hook. The JavaScript ships with the Composer package, and
+`.github/workflows/publish.yml` publishes `@silarhi/cap-bundle` to npm when the GitHub release is published (the tag
+sets its version).
