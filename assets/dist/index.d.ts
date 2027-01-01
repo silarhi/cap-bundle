@@ -13,6 +13,9 @@ declare global {
     CAP_CSS_NONCE?: string;
     CAP_SCRIPT_NONCE?: string;
     CAP_ISOLATE?: boolean;
+    CAP_LANG?: string;
+    CAP_DISABLE_HAPTICS?: boolean;
+    CAP_DISABLE_WIDGET_REF?: boolean;
     CAP_DONT_SKIP_REDEFINE?: boolean;
     CAP_DEBUG?: boolean;
     CAP_SILENT?: boolean;
@@ -25,11 +28,12 @@ interface CapProgressEventDetail {
 interface CapSolveEventDetail {
   token: string;
 }
-type CapErrorCode = "missing_endpoint" | "network_error" | "challenge_parse_error" | "challenge_unsupported" | "solve_failed" | "instr_timeout" | "instr_blocked" | "instr_csp_blocked" | "instr_natives_tampered" | "instr_env_failed" | "instr_script_failed" | "redeem_failed" | "invalid_solution" | "invalid_expires" | "wasm_load_failed" | "worker_spawn_failed" | "unknown";
+type CapErrorCode = "missing_endpoint" | "network_error" | "challenge_parse_error" | "challenge_unsupported" | "solve_failed" | "instr_timeout" | "instr_blocked" | "instr_csp_blocked" | "instr_natives_tampered" | "instr_env_failed" | "instr_script_failed" | "redeem_failed" | "invalid_solution" | "invalid_expires" | "unknown";
 interface CapErrorEventDetail {
   isCap: boolean;
   code: CapErrorCode;
   message: string;
+  reference?: string;
 }
 interface CapProgressEvent extends CustomEvent {
   detail: CapProgressEventDetail;
@@ -49,10 +53,14 @@ interface SolveResult {
 }
 interface CapConfig {
   apiEndpoint?: string;
+  action?: string;
   "data-cap-api-endpoint"?: string;
-  "data-cap-worker-count"?: string;
+  "data-cap-action"?: string;
+  "data-cap-worker-count"?: string | number;
   "data-cap-hidden-field-name"?: string;
+  "data-cap-lang"?: string;
   "data-cap-i18n-initial-state"?: string;
+  "data-cap-i18n-group-aria-label"?: string;
   "data-cap-i18n-verifying-label"?: string;
   "data-cap-i18n-solved-label"?: string;
   "data-cap-i18n-error-label"?: string;
@@ -62,7 +70,22 @@ interface CapConfig {
   "data-cap-i18n-error-aria-label"?: string;
   "data-cap-i18n-wasm-disabled"?: string;
   "data-cap-i18n-required-label"?: string;
+  "data-cap-i18n-troubleshooting-label"?: string;
+  "data-cap-i18n-csp-error-label"?: string;
+  "data-cap-i18n-blocked-label"?: string;
+  "data-cap-i18n-instr-error-label"?: string;
+  "data-cap-i18n-unavailable-label"?: string;
+  "data-cap-i18n-slow-label"?: string;
+  "data-cap-i18n-retry-label"?: string;
+  "data-cap-i18n-verify-again-label"?: string;
+  "data-cap-i18n-expired-label"?: string;
+  "data-cap-i18n-offline-label"?: string;
+  "data-cap-i18n-timeout-label"?: string;
+  "data-cap-i18n-failed-label"?: string;
+  "data-cap-i18n-expired-aria-label"?: string;
   "data-cap-troubleshooting-url"?: string;
+  "data-cap-theme"?: "light" | "dark";
+  "data-cap-disable-haptics"?: boolean | "";
   required?: boolean | "";
   onsolve?: string;
   onprogress?: string;
@@ -72,7 +95,9 @@ interface CapConfig {
 interface CapWidget extends HTMLElement {
   readonly token: string | null;
   readonly tokenValue: string | null;
-  solve(): Promise<SolveResult>;
+  solve(options?: {
+    action?: string;
+  }): Promise<SolveResult>;
   reset(): void;
   setWorkersCount(workers: number): void;
   addEventListener(type: "progress", listener: (event: CapProgressEvent) => void): void;
@@ -90,7 +115,9 @@ declare class Cap {
   readonly widget: CapWidget;
   readonly token: string | null;
   constructor(config?: CapConfig, el?: CapWidget);
-  solve(): Promise<SolveResult>;
+  solve(options?: {
+    action?: string;
+  }): Promise<SolveResult>;
   reset(): void;
   addEventListener(type: "progress", listener: (event: CapProgressEvent) => void): void;
   addEventListener(type: "solve", listener: (event: CapSolveEvent) => void): void;
